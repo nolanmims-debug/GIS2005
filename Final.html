@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>FinalMap</title>
+
+    <link rel="stylesheet" href="Final.Style.css" />
+
+    <link rel="stylesheet"
+     href="https://js.arcgis.com/5.1/esri/themes/light/main.css" />
+
+    <script type="module"
+     src="https://js.arcgis.com/5.1/">
+    </script>
+
+    <style>
+
+        #customLayerList {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .custom-layer-row {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 10px;
+            background-color: #ffffff;
+            border: 1px solid #cccccc;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+
+        .custom-layer-row:hover {
+            background-color: #39ff14;
+            border: 1px solid #00cc00;
+            color: #000000;
+            box-shadow: 0 0 9px #39ff14;
+        }
+
+        .custom-layer-row input {
+            cursor: pointer;
+        }
+
+        .custom-layer-row label {
+            cursor: pointer;
+            font-size: 13px;
+        }
+    </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+        <img src="CameronPeakPhoto.png"
+         alt="Cameron Peak Fire Burn Area">
+    </header>
+
+    <aside class="sidebar-l">
+
+        <div class="sidebar-l-top">
+
+            <h3>Map Layers</h3>
+
+            <div id="customLayerList">
+                Loading map layers...
+            </div>
+
+        </div>
+
+        <hr>
+
+        <div class="sidebar-l-bottom">
+
+            <h3>Legend</h3>
+
+            <arcgis-legend
+             reference-element="FinalMap">
+            </arcgis-legend>
+
+        </div>
+
+    </aside>
+
+    <main>
+
+        <arcgis-map
+         item-id="fbbbbf72fa2d4e3b9cb36e3db3322b16"
+         center="-105.68, 40.60"
+         zoom="10"
+         id="FinalMap"
+         popup-disabled>
+
+            <arcgis-zoom slot="top-left">
+            </arcgis-zoom>
+
+            <arcgis-popup slot="popup">
+            </arcgis-popup>
+
+        </arcgis-map>
+
+    </main>
+
+    <footer>
+        <span class="lblPreview">
+            Cameron Peak Fire Burn Area Normalized Difference
+            Vegetation Index (NDVI) Values: Orange/Red < 0.1 Very low vegetation, Yellow 0.1 - 0.25 Sparse vegetation, Light Green 0.25 - 0.4 Moderate vegetation and Green 0.4 - 0.6 Moderate-High vegetation.
+        </span>
+    </footer>
+
+</div>
+
+<script type="module">
+
+const mapElement = document.querySelector("#FinalMap");
+
+await mapElement.viewOnReady();
+
+const map = mapElement.map;
+const view = mapElement.view;
+
+const layerContainer =
+    document.getElementById("customLayerList");
+
+view.highlightOptions = {
+    color: [57, 255, 20],
+    haloOpacity: 1,
+    fillOpacity: 0.35
+};
+
+let activeHighlight = null;
+
+const layers = map.allLayers.toArray();
+
+layerContainer.innerHTML = "";
+
+for (const layer of layers) {
+
+    const row = document.createElement("div");
+    row.className = "custom-layer-row";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = layer.visible;
+
+    const label = document.createElement("label");
+    label.textContent = layer.title || layer.id;
+
+    row.appendChild(checkbox);
+    row.appendChild(label);
+
+    layerContainer.appendChild(row);
+
+    checkbox.addEventListener("change", () => {
+        layer.visible = checkbox.checked;
+    });
+
+    row.addEventListener("mouseenter", async () => {
+
+        if (activeHighlight) {
+            activeHighlight.remove();
+            activeHighlight = null;
+        }
+
+        if (layer.type !== "feature" || !layer.visible) {
+            return;
+        }
+
+        try {
+
+            const layerView = await view.whenLayerView(layer);
+
+            const objectIds =
+                await layerView.queryObjectIds();
+
+            if (objectIds.length === 0) {
+                return;
+            }
+
+            activeHighlight =
+                layerView.highlight(objectIds);
+
+        } catch (error) {
+
+            console.error(
+                "Layer highlight error:",
+                layer.title,
+                error
+            );
+
+        }
+
+    });
+
+    row.addEventListener("mouseleave", () => {
+
+        if (activeHighlight) {
+            activeHighlight.remove();
+            activeHighlight = null;
+        }
+
+    });
+
+}
+
+console.log("Neon green layer hover functionality loaded.");
+
+</script>
+
+</body>
+</html>
